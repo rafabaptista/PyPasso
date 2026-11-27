@@ -1,0 +1,6 @@
+{
+  "name": "PyPasso — Python do Zero ao Especialista",
+  "description": "Aprenda programação em Python do absoluto zero ao nível especialista em português, com explicações simples, analogias do dia a dia, desafios interativos e feedback em tempo real.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
