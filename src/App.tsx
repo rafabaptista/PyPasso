@@ -1,11 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Menu, Moon, Sun, X } from 'lucide-react';
+import { Menu, Moon, Sun, Volume2, VolumeX, X } from 'lucide-react';
 import { CurriculumMap } from './components/CurriculumMap';
 import { GlossaryView } from './components/GlossaryView';
 import { LessonWorkspace } from './components/LessonWorkspace';
 import { ProgressView } from './components/ProgressView';
 import { SandboxPlayground } from './components/SandboxPlayground';
 import { ALL_LESSONS, SANDBOX_TEMPLATES, getLessonById } from './data/curriculum';
+import {
+  loadSoundEnabledPreference,
+  playSoundEffect,
+  saveSoundEnabledPreference,
+} from './engine/soundEffects';
 
 type ActiveTab = 'trilha' | 'aula' | 'laboratorio' | 'glossario' | 'progresso';
 type ThemeMode = 'light' | 'dark';
@@ -63,6 +68,7 @@ function loadCurrentLessonId(): string {
 export default function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('trilha');
   const [theme, setTheme] = useState<ThemeMode>(loadInitialTheme);
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(() => loadSoundEnabledPreference());
   const [currentLessonId, setCurrentLessonId] = useState<string>(loadCurrentLessonId);
   const [completedIds, setCompletedIds] = useState<Set<string>>(loadCompletedFromStorage);
   const [savedCodeByLesson, setSavedCodeByLesson] =
@@ -82,8 +88,22 @@ export default function App() {
     }
   }, [theme]);
 
+  useEffect(() => {
+    saveSoundEnabledPreference(soundEnabled);
+  }, [soundEnabled]);
+
   const toggleTheme = () => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  };
+
+  const toggleSound = () => {
+    setSoundEnabled((prev) => {
+      const next = !prev;
+      if (next) {
+        playSoundEffect('challenge_success', { enabled: true });
+      }
+      return next;
+    });
   };
 
   useEffect(() => {
@@ -197,8 +217,19 @@ export default function App() {
             })}
           </nav>
 
-          {/* Zone 3: Primary Action + Theme Switch (+ mobile menu trigger on small screens) */}
+          {/* Zone 3: Sound Toggle + Theme Switch + Primary Action (+ mobile menu trigger on small screens) */}
           <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={toggleSound}
+              aria-pressed={soundEnabled}
+              aria-label={soundEnabled ? 'Silenciar efeitos sonoros' : 'Ativar efeitos sonoros'}
+              title={soundEnabled ? 'Silenciar efeitos sonoros' : 'Ativar efeitos sonoros'}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-white shrink-0"
+            >
+              {soundEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+            </button>
+
             <button
               type="button"
               onClick={toggleTheme}
@@ -278,6 +309,7 @@ export default function App() {
             code={currentCode}
             onCodeChange={handleLessonCodeChange}
             completedIds={completedIds}
+            soundEnabled={soundEnabled}
             onMarkCompleted={handleMarkCompleted}
             onSelectLesson={handleOpenLesson}
             onBackToMap={() => setActiveTab('trilha')}

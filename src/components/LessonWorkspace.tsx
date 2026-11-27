@@ -30,6 +30,7 @@ import {
   subscribeRuntimeStatus,
   type RuntimeStatus,
 } from '../engine/pythonRuntime';
+import { playSoundEffect, selectCompletionSound } from '../engine/soundEffects';
 import type { ExecutionResult, Lesson } from '../types/curriculum';
 import { CodeEditor } from './CodeEditor';
 import { ConceptVisualizer } from './ConceptVisualizer';
@@ -40,6 +41,7 @@ interface LessonWorkspaceProps {
   code: string;
   onCodeChange: (lessonId: string, nextCode: string) => void;
   completedIds: Set<string>;
+  soundEnabled: boolean;
   onMarkCompleted: (lessonId: string) => void;
   onSelectLesson: (lessonId: string) => void;
   onBackToMap: () => void;
@@ -50,6 +52,7 @@ export function LessonWorkspace({
   code,
   onCodeChange,
   completedIds,
+  soundEnabled,
   onMarkCompleted,
   onSelectLesson,
   onBackToMap,
@@ -108,6 +111,16 @@ export function LessonWorkspace({
       const execResult = await executePythonCode(code, lesson.challenge.pythonTestScript);
       setResult(execResult);
       if (execResult.allPassed) {
+        const wasAlreadyCompleted = completedIds.has(lesson.id);
+        const completedCountAfter = wasAlreadyCompleted
+          ? completedIds.size
+          : completedIds.size + 1;
+        const soundEffect = selectCompletionSound({
+          wasAlreadyCompleted,
+          completedCountAfter,
+          totalLessonsCount: ALL_LESSONS.length,
+        });
+        playSoundEffect(soundEffect, { enabled: soundEnabled });
         onMarkCompleted(lesson.id);
       }
     } finally {
